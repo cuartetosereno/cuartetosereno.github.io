@@ -7,7 +7,8 @@
 <meta name="description" content="Cuarteto Sereno: boleros, pasillos y música colombiana 100% en vivo para hoteles, turismo y fechas especiales en todo el Eje Cafetero.">
 <meta property="og:title" content="Cuarteto Sereno · Música de cuerda en vivo">
 <meta property="og:description" content="Boleros, pasillos y música colombiana en vivo para hoteles, turismo y fechas especiales.">
-<meta property="og:image" content="assets/portada.jpg">
+<meta property="og:image" content="https://cuartetosereno.github.io/assets/portada.jpg">
+<meta property="og:url" content="https://cuartetosereno.github.io/">
 <meta name="theme-color" content="#3B2508">
 <link rel="icon" href="assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -112,6 +113,12 @@ figure.cita figcaption{font-size:13px;color:var(--texto-2);margin-top:10px}
 .campo label{font-weight:700;font-size:15px;color:var(--cafe-2)}
 .campo input,.campo select,.campo textarea{font:16px Lato,sans-serif;padding:12px 14px;border:1px solid #CDB88A;border-radius:10px;background:#FFFDF7;color:var(--texto);min-height:48px;width:100%}
 .campo textarea{min-height:96px;resize:vertical}
+.campo{min-width:0}
+.campo input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;text-align:left}
+.campo input[type=date]::-webkit-date-and-time-value{text-align:left}
+.estado{font-size:15px;border-radius:10px;padding:12px 14px;display:none}
+.estado.ok{display:block;background:#E7F5EA;color:#1D5E2E}
+.estado.error{display:block;background:#FBEAE5;color:#7A2414}
 .campo input:focus,.campo select:focus,.campo textarea:focus{outline:3px solid var(--oro);outline-offset:1px}
 .dos{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
 .check{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--texto-2)}
@@ -271,7 +278,7 @@ footer .qr{width:120px;background:#fff;padding:8px;border-radius:10px}
       <p class="eyebrow">Cotice su evento</p>
       <h2>Déjenos sus datos y lo llamamos</h2>
       <p class="lead">Cuéntenos la fecha y la ocasión. Le respondemos con una propuesta. Si prefiere, escríbanos directo por WhatsApp con el botón verde.</p>
-      <form class="form" action="https://formsubmit.co/cuartetosereno@gmail.com" method="POST">
+      <form class="form" id="form-cotizar" action="https://formsubmit.co/cuartetosereno@gmail.com" method="POST">
         <input type="hidden" name="_subject" value="Nueva solicitud desde la página web">
         <input type="hidden" name="_template" value="table">
         <input type="text" name="_honey" class="oculto" tabindex="-1" autocomplete="off" aria-hidden="true">
@@ -286,7 +293,7 @@ footer .qr{width:120px;background:#fff;padding:8px;border-radius:10px}
         <div class="dos">
           <div class="campo">
             <label for="evento">Tipo de evento</label>
-            <select id="evento" name="Tipo de evento">
+            <select id="evento" name="Tipo_de_evento">
               <option>Hotel o turismo</option>
               <option>Día de la madre / del padre</option>
               <option>Cumpleaños</option>
@@ -304,8 +311,9 @@ footer .qr{width:120px;background:#fff;padding:8px;border-radius:10px}
           <label for="mensaje">Mensaje (opcional)</label>
           <textarea id="mensaje" name="Mensaje" placeholder="Lugar, número de invitados, canciones que le gustaría escuchar…"></textarea>
         </div>
-        <label class="check"><input type="checkbox" name="Autoriza datos" value="Sí" required><span>Autorizo a Cuarteto Sereno a usar mis datos solo para contactarme sobre esta solicitud, según la Ley 1581 de 2012.</span></label>
-        <button class="btn btn-oro" type="submit">Enviar solicitud</button>
+        <label class="check"><input type="checkbox" name="Autoriza_datos" value="Sí" required><span>Autorizo a Cuarteto Sereno a usar mis datos solo para contactarme sobre esta solicitud, según la Ley 1581 de 2012.</span></label>
+        <button class="btn btn-oro" type="submit" id="btn-enviar">Enviar solicitud</button>
+        <p class="estado" id="estado" role="status" aria-live="polite"></p>
         <p class="nota">Sus datos llegan directamente a nuestro correo y no se comparten con nadie.</p>
       </form>
     </div>
@@ -347,6 +355,50 @@ footer .qr{width:120px;background:#fff;padding:8px;border-radius:10px}
     });
   }, { threshold: 0.4 });
   vids.forEach(function(v){ obs.observe(v); });
+})();
+</script>
+<script>
+// Envía el formulario sin salir de la página. Si el servicio falla,
+// ofrece mandar los mismos datos por WhatsApp para no perder la solicitud.
+(function(){
+  var f = document.getElementById('form-cotizar');
+  var btn = document.getElementById('btn-enviar');
+  var est = document.getElementById('estado');
+  var WA = '573012532994';
+  function mensajeWA(d){
+    var t = 'Hola Cuarteto Sereno, quiero cotizar un evento.\n' +
+      'Nombre: ' + d.get('Nombre') + '\nCelular: ' + d.get('Celular') +
+      '\nTipo de evento: ' + d.get('Tipo_de_evento') +
+      (d.get('Fecha') ? '\nFecha: ' + d.get('Fecha') : '') +
+      (d.get('Mensaje') ? '\nMensaje: ' + d.get('Mensaje') : '');
+    return 'https://wa.me/' + WA + '?text=' + encodeURIComponent(t);
+  }
+  f.addEventListener('submit', function(ev){
+    if (!f.checkValidity()) return;
+    ev.preventDefault();
+    var datos = new FormData(f);
+    if (datos.get('_honey')) return;
+    btn.disabled = true; btn.textContent = 'Enviando…';
+    est.className = 'estado'; est.textContent = '';
+    var obj = {}; datos.forEach(function(v,k){ obj[k] = v; });
+    fetch('https://formsubmit.co/ajax/cuartetosereno@gmail.com', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify(obj)
+    }).then(function(r){ return r.json().then(function(j){ return { ok: r.ok, j: j }; }); })
+      .then(function(res){
+        if (res.ok && String(res.j.success) === 'true') {
+          est.className = 'estado ok';
+          est.textContent = '¡Gracias, ' + datos.get('Nombre') + '! Recibimos su solicitud y lo contactaremos pronto.';
+          f.reset();
+        } else { throw new Error('envio'); }
+      })
+      .catch(function(){
+        est.className = 'estado error';
+        est.innerHTML = 'No pudimos enviar el formulario en este momento. <a href="' + mensajeWA(datos) + '" target="_blank" rel="noopener">Envíenos estos mismos datos por WhatsApp</a>.';
+      })
+      .then(function(){ btn.disabled = false; btn.textContent = 'Enviar solicitud'; });
+  });
 })();
 </script>
 </body>
